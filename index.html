@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batty Papelería</title>
+<link rel="icon" href="img/logo-batty.png">
+<meta name="claude:search" content="Prototipo de tienda online para un emprendimiento de papelería artesanal: agendas de control pediátrico, anotadores personalizados, cuadernos ilustrados, recetarios y organizadores de gastos. Los clientes eligen diseño, personalizan y piden por WhatsApp, Mercado Pago o transferencia. Incluye panel para cargar productos con fotos, ver pedidos y configurar envíos. Estética crema, caqui y tostado con una perra Basset como logo.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Merienda:wght@500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálida y artesanal, como el envoltorio de un regalo hecho a mano.
+   IDEA: la faja de la marca: banda caqui a tostado con la Basset asomándose y un moño marrón.
+   PICTURE: Batty, la Basset real de la dueña, asomada sobre fotos reales de los productos.
+   COLOUR and TYPE: crema de papel, caqui y tostado de la faja, tinta marrón, moño óxido; Merienda + Nunito.
+   LAYOUT: barra superior, hero con fotos y la perra, filtros, grilla, carrito lateral; panel en #admin. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f1e8,#211a14);--card:light-dark(#fffdf9,#2c241c);--ink:light-dark(#3a2a1f,#f3e9dc);--soft:light-dark(#7a6656,#c7b5a2);--line:light-dark(#e6d9c6,#4a3c2f);--acc:#8b4a2b;--acc2:light-dark(#8b4a2b,#e09a74);--sun:#ddb894;--kha:#b9ab86;--ok:light-dark(#4f7a3a,#9cd27f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Merienda,Nunito,serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.alt{background:transparent;color:var(--ink)}.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}.band-kha{background:linear-gradient(90deg,#b9ab86,#ddb894);color:#2a1f17}.btn.sm{min-height:38px;padding:6px 14px;font-size:14px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+.price{white-space:nowrap;font-weight:700}
+.wrap{max-width:1240px;margin:0 auto}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;padding:10px max(5vw,16px);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-family:Merienda,serif;font-weight:600;font-size:24px;text-decoration:none;color:inherit;margin-right:auto}
+.logo img{width:46px;height:auto;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
+.cartbtn{position:relative}
+.cartbtn b{position:absolute;top:-6px;right:-6px;background:var(--acc);color:#fff;border-radius:999px;min-width:22px;height:22px;font-size:12px;display:grid;place-items:center}
+.demo{background:linear-gradient(90deg,#b9ab86,#ddb894);color:#2a1f17;font-size:13px;text-align:center;padding:5px 12px}
+</style>
+<div class="demo" id="demoBar">Prototipo de demostración: precios y stock son de ejemplo, y lo que cargues se guarda solo en este navegador.</div>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#" id="logoLink"><img src="img/logo-batty.png" alt=""><span id="storeName">Batty Papelería</span></a>
+  <a class="btn alt sm" href="#admin" id="adminLink">Panel de la tienda</a>
+  <button class="btn sm cartbtn" id="openCart" aria-label="Abrir carrito">Carrito <b id="cartCount">0</b></button>
+</div></header>
+
+<main id="shop">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center;padding:clamp(28px,4vw,56px) max(5vw,16px) 12px}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.hero p{font-size:17px;color:var(--soft);max-width:46ch}
+.hero .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.pic{position:relative;height:380px;border-radius:28px;background:linear-gradient(120deg,#b9ab86,#ddb894);overflow:hidden}
+.ph{position:absolute;width:38%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:6px solid #fffdf9;box-shadow:0 14px 28px rgb(58 42 31/.28)}
+.p1{left:6%;top:12%;transform:rotate(-7deg)}.p2{left:33%;top:6%;transform:rotate(3deg);z-index:1}.p3{right:5%;top:16%;transform:rotate(8deg)}
+.dog{position:absolute;left:50%;bottom:-6px;width:150px;transform:translateX(-50%);z-index:2;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 8px 12px rgb(0 0 0/.25))}
+.bow{position:absolute;left:0;right:0;bottom:22px;width:100%;height:40px;z-index:1}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.pic{height:300px}.dog{width:120px}}
+</style>
+<section class="hero wrap">
+  <div>
+    <h1>Papelería hecha a mano, con tu nombre y tu historia</h1>
+    <p id="heroText">Agendas de salud, anotadores personalizados, cuadernos y recetarios. Elegí tu diseño, sumá un nombre y lo armamos a pedido.</p>
+    <div class="cta"><a class="btn acc" href="#catalogo">Ver productos</a><a class="btn alt" id="heroWa" href="#" target="_blank" rel="noopener">Consultar por WhatsApp</a></div>
+  </div>
+  <div class="pic" aria-label="Productos reales de Batty Papelería con Batty, la Basset">
+    <img class="ph p1" src="img/pedia-dinos.jpg" alt="Agenda Control Pediátrico con dinosaurios">
+    <img class="ph p2" src="img/anotador.jpg" alt="Anotadores personalizados con lapicera">
+    <img class="ph p3" src="img/cuad-gato.jpg" alt="Cuaderno con tapa ilustrada">
+    <img class="dog" src="img/logo-batty.png" alt="Batty, la Basset de la marca">
+    <svg class="bow" viewBox="0 0 120 40" aria-hidden="true"><path d="M0 22 H120" stroke="#8b4a2b" stroke-width="2"/><path d="M60 22 C40 2 30 12 44 22 C30 32 40 42 60 22 C80 2 90 12 76 22 C90 32 80 42 60 22" fill="none" stroke="#8b4a2b" stroke-width="2.5"/><path d="M60 22 L50 38 M60 22 L70 38" stroke="#8b4a2b" stroke-width="2.5"/></svg>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px max(5vw,16px) 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;flex:1 1 420px}
+.chip{flex:none;min-height:40px;padding:6px 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar input{flex:1 1 220px;max-width:320px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;padding:12px max(5vw,16px) 56px}
+.pc{background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;text-align:left;padding:0;transition:transform .15s}
+.pc:hover{transform:translateY(-3px)}
+.pc img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:var(--line)}
+.pc .in{padding:12px 14px 16px;display:grid;gap:4px}
+.pc h3{font-size:18px}.pc small{color:var(--soft)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--sun);color:#2a1f17;width:max-content}
+.tag.out{background:var(--line);color:var(--soft)}
+.empty{grid-column:1/-1;text-align:center;color:var(--soft);padding:40px}
+</style>
+<section id="catalogo">
+  <div class="bar wrap"><div class="chips" id="chips" role="group" aria-label="Categorías"></div><input id="q" type="search" placeholder="Buscar productos" aria-label="Buscar productos"></div>
+  <div class="grid wrap" id="grid"></div>
+</section>
+
+<style>
+.foot{background:linear-gradient(90deg,#b9ab86,#ddb894);color:#2a1f17;padding:36px max(5vw,16px)}
+.foot .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.foot h3{font-size:20px;margin-bottom:6px}.foot p{margin:0;opacity:.85}
+</style>
+<footer class="foot"><div class="wrap">
+  <div><h3 id="footName">Batty Papelería</h3><p>Agendas, anotadores, cuadernos y papelería personalizada. La que mira desde el logo es Batty, la Basset de la casa.</p></div>
+  <div><h3>Cómo comprar</h3><p>Elegí, agregá al carrito y confirmá. Pagás por Mercado Pago, transferencia o efectivo al retirar.</p></div>
+  <div><h3>Contacto</h3><p id="footContact"></p></div>
+</div></footer>
+</main>
+
+<style>
+.admin{padding:24px max(5vw,16px) 60px}
+.admin h1{font-size:clamp(28px,4vw,40px);margin-bottom:6px}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:16px 0}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.prow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.prow img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.prow .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.muted{color:var(--soft);font-size:14px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:8px;margin-bottom:8px}
+.x{min-height:44px;border-radius:12px;border:2px solid var(--line);background:transparent}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs div{position:relative}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+.thumbs button{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;border:0;background:#2b1d2a;color:#fff}
+.chk{display:flex;gap:8px;align-items:center;font-weight:700;margin:12px 0}.chk input{width:22px;min-height:22px}
+.ocard{border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:grid;gap:6px}
+.ohead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.st{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--sun);color:#2a1f17}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stats div{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px}
+.stats b{display:block;font-family:Merienda,serif;font-size:28px}
+.login{max-width:380px;margin:40px auto}
+.pcard{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.pcard>img{width:96px;height:120px;object-fit:cover;border-radius:12px}.pcard.off>img{filter:grayscale(1);opacity:.6}
+.pinfo{display:grid;gap:8px;align-content:start}.pinfo .acts{display:flex;gap:8px;flex-wrap:wrap}
+.sw{display:inline-flex;align-items:center;gap:10px;font-weight:700;margin:0;cursor:pointer;width:max-content;min-height:44px}
+.sw input{position:absolute;opacity:0;width:1px;min-height:0}.sw span{width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;transition:background .2s;flex:none}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:left .2s}
+.sw input:checked+span{background:var(--ok)}.sw input:checked+span::after{left:23px}.sw input:focus-visible+span{outline:3px solid var(--sun);outline-offset:2px}
+.stk{display:flex;flex-wrap:wrap;gap:8px}.sv{display:flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:12px;padding:3px 6px 3px 10px;background:var(--bg);font-size:14px}
+.sv button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:18px}.sv b{min-width:22px;text-align:center}
+.wafab{position:fixed;right:18px;bottom:18px;z-index:30;width:60px;height:60px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 8px 20px rgb(0 0 0/.25);transition:transform .15s}
+.wafab:hover{transform:scale(1.06)}.wafab:focus-visible{outline:3px solid var(--ink);outline-offset:3px}.wafab svg{width:32px;height:32px}
+.wafab .tip{position:absolute;right:70px;white-space:nowrap;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s}.wafab:hover .tip,.wafab:focus-visible .tip{opacity:1}
+
+</style>
+<main id="admin" class="admin wrap hide">
+  <div id="loginBox" class="panel login">
+    <h1>Panel de la tienda</h1>
+    <p class="muted" id="loginHelp">Ingresá el PIN para administrar. En la demo es <b>1234</b>.</p>
+    <form id="loginForm"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"><p id="pinErr" class="muted hide" style="color:var(--acc2)">PIN incorrecto.</p><button class="btn acc" style="margin-top:12px;width:100%">Entrar</button></form>
+  </div>
+  <div id="adminBody" class="hide">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><h1>Panel de la tienda</h1><div style="display:flex;gap:8px"><a class="btn alt sm" href="#">Ver tienda</a><button class="btn alt sm" id="logout">Salir</button></div></div>
+    <div class="stats" id="stats"></div>
+    <div class="tabs" role="tablist"><button class="chip" data-tab="prod" aria-pressed="true">Productos</button><button class="chip" data-tab="ord" aria-pressed="false">Pedidos</button><button class="chip" data-tab="cfg" aria-pressed="false">Configuración</button></div>
+    <section id="tab-prod" class="panel"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center"><h2 style="font-size:24px">Productos</h2><button class="btn acc sm" id="newProd">+ Nuevo producto</button></div><input id="aq" type="search" placeholder="Buscar en mis productos" style="margin-top:12px" aria-label="Buscar en mis productos"><div id="plist"></div></section>
+    <section id="tab-ord" class="panel hide"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center"><h2 style="font-size:24px">Pedidos</h2><button class="btn alt sm" id="oRefresh" type="button">Actualizar</button><select id="ofilter" style="max-width:220px" aria-label="Filtrar pedidos"><option value="">Todos los estados</option></select></div><div id="olist" style="margin-top:12px"></div></section>
+    <section id="tab-cfg" class="panel hide"><h2 style="font-size:24px">Configuración</h2>
+      <form id="cfgForm">
+        <div class="row2"><div><label for="c_name">Nombre de la tienda</label><input id="c_name"></div><div><label for="c_wa">WhatsApp (con código, sin +)</label><input id="c_wa" inputmode="numeric" placeholder="5491122223333"></div>
+        <div><label for="c_ig">Instagram</label><input id="c_ig"></div><div><label for="c_alias">Alias / CBU para transferencias</label><input id="c_alias"></div>
+        <div><label for="c_pickup">Dirección o zona de retiro</label><input id="c_pickup"></div><div><label for="c_pin">PIN del panel</label><input id="c_pin" inputmode="numeric"></div></div>
+        <label for="c_hero">Texto de bienvenida</label><textarea id="c_hero" rows="2"></textarea>
+        <h3 style="margin-top:18px;font-size:19px">Medios de pago</h3>
+        <label class="chk"><input type="checkbox" id="c_mp"> Mercado Pago</label><label class="chk"><input type="checkbox" id="c_tr"> Transferencia</label><label class="chk"><input type="checkbox" id="c_cash"> Efectivo al retirar</label>
+        <h3 style="margin-top:18px;font-size:19px">Zonas de envío</h3><p class="muted">Nombre de la zona y costo. El retiro es siempre gratis.</p><div id="zones"></div><button type="button" class="btn alt sm" id="addZone">+ Agregar zona</button>
+        <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn acc">Guardar cambios</button><span id="cfgOk" class="muted hide" style="align-self:center;color:var(--ok)">Guardado.</span></div>
+      </form>
+      <div id="demoReset"><h3 style="margin-top:28px;font-size:19px">Datos de la demo</h3><p class="muted">Vuelve a cargar los productos de ejemplo y borra pedidos y cambios.</p><button class="btn alt sm" id="resetDemo">Restablecer demo</button></div>
+    </section>
+  </div>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgb(20 10 18/.5);z-index:40;display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:24px 12px}
+.dlg{background:var(--bg);border-radius:22px;width:min(860px,100%);padding:20px;position:relative;border:2px solid var(--line)}
+.dlg .close{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:20px}
+.det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:680px){.det{grid-template-columns:1fr}}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:16px;gap:0}
+.gal img{flex:none;width:100%;aspect-ratio:3/4;object-fit:cover;scroll-snap-align:start}
+.galnav{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt{min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.opt[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:#fff}.opt:disabled{opacity:.45;text-decoration:line-through}
+.qty{display:flex;align-items:center;gap:6px}.qty button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:20px}.qty span{min-width:30px;text-align:center;font-weight:700}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--bg);z-index:41;border-left:2px solid var(--line);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s}
+.drawer.on{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:2px solid var(--line)}
+.db{flex:1;overflow-y:auto;padding:12px 16px}
+.df{padding:14px 16px;border-top:2px solid var(--line);display:grid;gap:10px}
+.ci{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.ci img{width:64px;height:64px;border-radius:10px;object-fit:cover}
+.sum{display:flex;justify-content:space-between}.sum.big{font-family:Merienda,serif;font-size:22px}
+.radios label{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;font-weight:600;background:var(--card)}
+.radios input{width:20px;min-height:20px}
+.okbox{text-align:center;padding:10px}.okbox h2{font-size:28px;margin:8px 0}
+.alias{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:10px;margin:10px 0}
+</style>
+<script src="config.js"></script>
+<div id="ov" class="ov hide" role="dialog" aria-modal="true"><div class="dlg" id="dlg"></div></div>
+<a id="waFab" class="wafab" href="#" target="_blank" rel="noopener" aria-label="Escribinos por WhatsApp"><span class="tip">¿Consultas? Escribinos</span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5A12.4 12.4 0 0 0 5.3 22.3L3.6 28.4l6.3-1.6A12.4 12.4 0 1 0 16 3.5z" fill="#fff"/><path d="M12.2 9.6c-.3-.6-.6-.6-.9-.6h-.8c-.3 0-.7.1-1 .5-.4.4-1.3 1.3-1.3 3.1s1.3 3.6 1.5 3.9c.2.2 2.6 4.1 6.4 5.6 3.1 1.2 3.8 1 4.5.9.7-.1 2.2-.9 2.5-1.8.3-.9.3-1.6.2-1.8-.1-.2-.3-.3-.7-.5l-2.4-1.2c-.3-.1-.6-.2-.8.2-.2.4-.9 1.2-1.1 1.4-.2.2-.4.3-.8.1-.4-.2-1.6-.6-3-1.9-1.1-1-1.9-2.2-2.1-2.6-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.6.1-.3.1-.5 0-.7l-1.1-2.5z" fill="#25d366"/></svg></a>
+<aside id="drawer" class="drawer" aria-label="Carrito"><div class="dh"><h2 style="font-size:22px">Tu carrito</h2><button class="x" id="closeCart" aria-label="Cerrar carrito" style="width:44px">✕</button></div><div class="db" id="cartBody"></div><div class="df" id="cartFoot"></div></aside>
+
+<script>
+{
+const KEY='batty_tienda_v2';
+const CATS=['Agendas de salud','Anotadores','Cuadernos','Recetarios','Organizadores'];
+const STATES=['Nuevo','En producción','Listo / enviado','Entregado','Cancelado'];
+const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+const CONF=window.BATTY_CONFIG||{};
+const LIVE=!!(CONF.supabaseUrl&&CONF.supabaseKey&&!/COMPLETAR/.test(CONF.supabaseUrl+CONF.supabaseKey));
+let sb=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$ '+Math.round(n).toLocaleString('es-AR');
+const uid=()=>Math.random().toString(36).slice(2,9);
+const $=id=>document.getElementById(id);
+
+function cover(a,b,kind,label){
+  label=esc(label);
+  const k={agenda:`<rect x="70" y="40" width="260" height="320" rx="18" fill="${a}"/><rect x="70" y="40" width="260" height="90" rx="18" fill="#fff" opacity=".18"/><g fill="#3a2a1f">${[80,130,180,230,280,330].map(y=>`<circle cx="92" cy="${y}" r="7"/>`).join('')}</g><rect x="140" y="150" width="160" height="60" rx="10" fill="#fffdf9"/><text x="220" y="190" text-anchor="middle" font-family="Merienda,serif" font-size="24" font-weight="700" fill="#3a2a1f">${label}</text><rect x="280" y="40" width="22" height="120" fill="${b}"/>`,
+  planner:`<rect x="60" y="60" width="280" height="290" rx="16" fill="${a}"/><rect x="90" y="90" width="220" height="230" rx="8" fill="#fffdf9"/>${[0,1,2,3,4,5].map(i=>`<rect x="104" y="${110+i*34}" width="${i%2?150:190}" height="12" rx="6" fill="${b}" opacity=".8"/>`).join('')}<text x="200" y="83" text-anchor="middle" font-family="Merienda,serif" font-size="20" font-weight="700" fill="#fffdf9">${label}</text>`,
+  cuaderno:`<rect x="90" y="50" width="230" height="300" rx="14" fill="${a}"/><rect x="90" y="50" width="34" height="300" rx="10" fill="${b}"/><rect x="150" y="120" width="140" height="50" rx="8" fill="#fffdf9"/><text x="220" y="153" text-anchor="middle" font-family="Merienda,serif" font-size="20" font-weight="700" fill="#3a2a1f">${label}</text>`,
+  combo:`<rect x="60" y="110" width="200" height="240" rx="14" fill="${b}" transform="rotate(-8 160 230)"/><rect x="150" y="70" width="200" height="260" rx="14" fill="${a}"/><rect x="190" y="150" width="120" height="44" rx="8" fill="#fffdf9"/><text x="250" y="179" text-anchor="middle" font-family="Merienda,serif" font-size="20" font-weight="700" fill="#3a2a1f">${label}</text>`};
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#efe4d3"/><ellipse cx="200" cy="370" rx="150" ry="14" fill="#3a2a1f" opacity=".12"/>${k[kind]||k.agenda}</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+function seed(){
+  const P=(name,cat,price,desc,art,variants,custom,feat,im)=>({id:uid(),name,cat,price,desc,imgs:im||[],art,variants,custom,featured:!!feat,active:true,created:Date.now()});
+  return {cfg:{name:'Batty Papelería',wa:'5491122657853',ig:'batty.papeleria',alias:'batty.papeleria.mp',pickup:'Merlo, Buenos Aires (coordinamos por WhatsApp)',pin:'1234',hero:'Agendas de salud, anotadores personalizados, cuadernos y recetarios. Elegí tu diseño, sumá un nombre y lo armamos a pedido.',mp:true,tr:true,cash:true,zones:[{n:'Merlo y alrededores',c:2500},{n:'Zona Oeste GBA',c:4500},{n:'Resto del país (correo)',c:9000}]},
+  products:[
+   P('Agenda Control Pediátrico','Agendas de salud',26000,'Para llevar el seguimiento del bebé en un solo lugar. Tapa dura ilustrada, anillado metálico y separadores: Crecimiento, Turnos, Pediatría, Vacunas, Estudios y Consultas. Incluye registro de controles (peso, altura e indicaciones), turnos médicos, registro de vacunas, guía de dientes de leche y control odontológico.',['#a9c8e0','#ddb894','agenda','Pediatría'],[{n:'Dinosaurios',s:5,i:0},{n:'Osito con globos',s:4,i:1}],{on:true,label:'Nombre del bebé (opcional)'},1,['img/pedia-dinos.jpg','img/pedia-osito.jpg','img/pedia-contratapa.jpg','img/pedia-controles.jpg','img/pedia-turnos.jpg','img/pedia-vacunas.jpg','img/pedia-dientes.jpg','img/pedia-odonto.jpg']),
+   P('Anotador personalizado con lapicera','Anotadores',5500,'Anotador anillado con tapa ilustrada a partir de una foto de tu equipo, grupo de amigas o familia. Viene con lapicera haciendo juego. Ideal para regalos de fin de año y equipos de trabajo; se arma por cantidad.',['#d86a9a','#ddb894','planner','Anotador'],[{n:'',s:40}],{on:true,label:'Texto de la tapa y cantidad de personas'},1,['img/anotador.jpg']),
+   P('Cuaderno con tapa ilustrada','Cuadernos',9500,'Cuaderno abrochado con tapa y contratapa ilustradas a todo color, hojas blancas. Varios diseños.',['#e9c94a','#2b3a55','cuaderno','Cuaderno'],[{n:'Gato y peces',s:6,i:0},{n:'Velero',s:5,i:2},{n:'Tokio',s:4,i:4},{n:'Elefante',s:3,i:5}],{on:false,label:''},0,['img/cuad-gato.jpg','img/cuad-gato-dorso.jpg','img/cuad-velero.jpg','img/cuad-velero-dorso.jpg','img/cuad-tokio.jpg','img/cuad-elefante.jpg','img/cuad-elefante-dorso.jpg']),
+   P('Recetario Mis Recetas','Recetarios',24000,'Recetario de tapa dura anillado con secciones: entradas, platos principales, postres y recetas favoritas. Varios diseños con fondo cuadrillé.',['#e7a0a8','#a9c8e0','combo','Recetas'],[{n:'Rosa',s:4},{n:'Celeste',s:4},{n:'Lila',s:3}],{on:true,label:'Nombre para la tapa (opcional)'},0,[]),
+   P('Organizador Organizando mis gastos','Organizadores',22000,'Cuaderno de tapa dura anillado para registrar cuentas, gastos, ahorro y metas mes a mes.',['#e7b39a','#a9c8e0','planner','Gastos'],[{n:'Rosa',s:4},{n:'Durazno',s:3},{n:'Celeste',s:3}],{on:true,label:'Nombre para la tapa (opcional)'},0,[])
+  ],orders:[],seq:1000};
+}
+
+/* ---------- estado ---------- */
+let S={cfg:seed().cfg,products:[],orders:[],seq:1000};
+let cart=[];try{cart=JSON.parse(sessionStorage.getItem(KEY+'_cart'))||[]}catch(e){}
+const saveLocal=()=>{if(LIVE)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar: el navegador no tiene espacio (probá con fotos más livianas).')}};
+const saveCart=()=>{try{sessionStorage.setItem(KEY+'_cart',JSON.stringify(cart))}catch(e){}};
+const artOf=p=>(Array.isArray(p.art)&&p.art.length===4)?p.art:['#ddb894','#b9ab86','agenda',String(p.name||'').split(' ')[0].slice(0,9)];
+const img=(p,vi)=>{const v=vi!=null&&p.variants[vi];return (v&&v.i!=null&&p.imgs[v.i])||p.imgs[0]||cover(...artOf(p))};
+const imgs=p=>p.imgs.length?p.imgs:[cover(...artOf(p))];
+const stock=p=>p.variants.reduce((a,v)=>a+(+v.s||0),0);
+const find=id=>S.products.find(p=>p.id===id);
+const waLink=(num,text)=>'https://wa.me/'+String(num).replace(/\D/g,'')+'?text='+encodeURIComponent(text);
+function toast(m){const t=document.createElement('div');t.textContent=m;t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;z-index:60;font-weight:700;max-width:90vw';document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+const errMsg=e=>{const m=(e&&(e.message||e.error_description))||String(e);return /Failed to fetch|NetworkError/.test(m)?'Sin conexión. Revisá internet y probá de nuevo.':m};
+
+/* ---------- datos: Supabase (tienda real) o este navegador (demo) ---------- */
+const fromRow=r=>({id:r.id,name:r.name,cat:r.cat,price:r.price,desc:r.descr||'',imgs:r.imgs||[],art:r.art,variants:Array.isArray(r.variants)&&r.variants.length?r.variants:[{n:'',s:0}],custom:r.custom||{on:false,label:''},featured:!!r.featured,active:!!r.active,created:Date.parse(r.created_at)||0});
+const toRow=p=>({name:p.name,cat:p.cat,price:p.price,descr:p.desc,imgs:p.imgs,variants:p.variants,custom:p.custom,art:artOf(p),featured:p.featured,active:p.active});
+const fromOrder=r=>({id:r.code,dbid:r.id,date:Date.parse(r.created_at),status:r.status,items:r.items,sub:r.sub,cost:r.cost,total:r.total,ship:r.ship,pay:r.pay,cust:r.cust||{}});
+const ok=({data,error})=>{if(error)throw error;return data};
+async function upPhoto(dataUrl){
+  const blob=await (await fetch(dataUrl)).blob();
+  const path=Date.now()+'-'+uid()+'.jpg';
+  ok(await sb.storage.from('productos').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000'}));
+  return sb.storage.from('productos').getPublicUrl(path).data.publicUrl;
+}
+const api={
+  async load(){
+    if(!LIVE){let L;try{L=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=(L&&L.cfg)?L:seed();return}
+    const [c,p]=await Promise.all([sb.from('settings').select('data').eq('id',1).maybeSingle(),sb.from('products').select('*').order('created_at',{ascending:false})]);
+    const cfg=ok(c);if(cfg)S.cfg=cfg.data;S.products=ok(p).map(fromRow);
+  },
+  async loadAdmin(){
+    if(!LIVE)return;
+    const [p,o]=await Promise.all([sb.from('products').select('*').order('created_at',{ascending:false}),sb.from('orders').select('*').order('id',{ascending:false}).limit(300)]);
+    S.products=ok(p).map(fromRow);S.orders=ok(o).map(fromOrder);
+  },
+  async saveProduct(p,isNew){
+    if(!LIVE){if(isNew)S.products.unshift(p);else S.products[S.products.findIndex(x=>x.id===p.id)]=p;saveLocal();return}
+    for(let i=0;i<p.imgs.length;i++)if(p.imgs[i].startsWith('data:'))p.imgs[i]=await upPhoto(p.imgs[i]);
+    const row=ok(isNew?await sb.from('products').insert(toRow(p)).select().single():await sb.from('products').update(toRow(p)).eq('id',p.id).select().single());
+    const np=fromRow(row);if(isNew)S.products.unshift(np);else S.products[S.products.findIndex(x=>x.id===p.id)]=np;
+  },
+  async patch(p,fields){
+    if(!LIVE){Object.assign(p,fields);saveLocal();return}
+    const row={};if('active' in fields)row.active=fields.active;if('variants' in fields)row.variants=fields.variants;
+    ok(await sb.from('products').update(row).eq('id',p.id));Object.assign(p,fields);
+  },
+  async remove(p){
+    if(!LIVE){S.products=S.products.filter(x=>x.id!==p.id);saveLocal();return}
+    ok(await sb.from('products').delete().eq('id',p.id));
+    const files=p.imgs.map(u=>(u.split('/object/public/productos/')[1]||'')).filter(Boolean);
+    if(files.length)await sb.storage.from('productos').remove(files);
+    S.products=S.products.filter(x=>x.id!==p.id);
+  },
+  async saveCfg(cfg){
+    if(!LIVE){S.cfg=cfg;saveLocal();return}
+    const {pin,...data}=cfg;ok(await sb.from('settings').update({data}).eq('id',1));S.cfg=data;
+  },
+  async createOrder(payload){
+    if(!LIVE){
+      const items=[];let sub=0;
+      for(const it of payload.items){const p=find(it.pid),v=p&&p.variants[it.vi];if(!p||!p.active||!v)throw new Error('Un producto ya no está disponible');if((+v.s||0)<it.qty)throw new Error(`No hay stock suficiente de ${p.name} ${v.n||''}`);}
+      for(const it of payload.items){const p=find(it.pid),v=p.variants[it.vi];v.s=(+v.s)-it.qty;items.push({pid:p.id,vi:it.vi,name:p.name,variant:v.n,qty:it.qty,price:p.price,note:it.note});sub+=p.price*it.qty}
+      const z=payload.ship.t==='envio'?S.cfg.zones[payload.ship.z]:null,cost=z?+z.c||0:0,ship=z?'Envío a '+z.n:'Retiro';
+      S.seq=(S.seq||1000)+1;const code='B-'+S.seq;
+      S.orders.unshift({id:code,date:Date.now(),status:'Nuevo',items,sub,cost,total:sub+cost,ship,pay:payload.pay,cust:payload.cust});saveLocal();
+      return {code,total:sub+cost,items,ship};
+    }
+    const r=ok(await sb.rpc('create_order',{p:payload}));
+    await api.load().catch(()=>{});return r;
+  },
+  async setStatus(o,status){
+    if(!LIVE){const prev=o.status;o.status=status;
+      if((status==='Cancelado')!==(prev==='Cancelado')){const sign=status==='Cancelado'?1:-1;o.items.forEach(i=>{const p=find(i.pid)||S.products.find(p=>p.name===i.name);const v=p&&(p.variants[i.vi]||p.variants.find(v=>v.n===i.variant));if(v)v.s=Math.max(0,(+v.s||0)+sign*i.qty)})}
+      saveLocal();return}
+    ok(await sb.from('orders').update({status}).eq('id',o.dbid));o.status=status;await api.loadAdmin();
+  },
+  async session(){if(!LIVE){try{return sessionStorage.getItem(KEY+'_auth')==='1'}catch(e){return false}}const {data}=await sb.auth.getSession();return !!data.session},
+  async signIn(user,pass){
+    if(!LIVE){if(pass!==String(S.cfg.pin))throw new Error('PIN incorrecto.');try{sessionStorage.setItem(KEY+'_auth','1')}catch(e){}return}
+    const {error}=await sb.auth.signInWithPassword({email:user.trim(),password:pass});if(error)throw new Error('Correo o contraseña incorrectos.');
+    await api.loadAdmin();
+  },
+  async signOut(){if(!LIVE){try{sessionStorage.removeItem(KEY+'_auth')}catch(e){}return}await sb.auth.signOut();await api.load()}
+};
+async function busy(btn,fn){if(btn){btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent='Guardando…'}try{return await fn()}catch(e){toast(errMsg(e));throw e}finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.t}}}
+
+/* ---------- tienda ---------- */
+let cat='Todo',q='';
+function brand(){const c=S.cfg;$('waFab').href=waLink(c.wa,'Hola! Vi la tienda online y quería hacer una consulta.');$('storeName').textContent=c.name;$('footName').textContent=c.name;document.title=c.name;$('heroText').textContent=c.hero;$('heroWa').href=waLink(c.wa,'Hola! Quería hacer una consulta sobre sus productos.');
+  $('footContact').innerHTML=`WhatsApp: ${esc('+'+c.wa)}<br>Instagram: @${esc(c.ig)}<br>Retiro: ${esc(c.pickup)}`}
+function renderChips(){$('chips').innerHTML=['Todo',...CATS].map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}</button>`).join('')}
+function renderGrid(){
+  const list=S.products.filter(p=>p.active&&(cat==='Todo'||p.cat===cat)&&(!q||(p.name+' '+p.desc).toLowerCase().includes(q))).sort((a,b)=>b.featured-a.featured||b.created-a.created);
+  $('grid').innerHTML=list.length?list.map(p=>{const s=stock(p);return `<button class="pc" data-p="${esc(p.id)}"><img src="${esc(img(p))}" alt="${esc(p.name)}" loading="lazy"><div class="in">${s?(p.featured?'<span class="tag">Destacado</span>':''):'<span class="tag out">Sin stock</span>'}<h3>${esc(p.name)}</h3><small>${esc(p.cat)}${p.custom.on?' · personalizable':''}</small><span class="price">${money(p.price)}</span></div></button>`}).join(''):'<p class="empty">No hay productos para mostrar con ese filtro.</p>'}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;renderChips();renderGrid()});
+$('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderGrid()});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openProduct(b.dataset.p)});
+
+function openDlg(html){$('dlg').innerHTML='<button class="close" data-close aria-label="Cerrar">✕</button>'+html;$('ov').classList.remove('hide');document.body.style.overflow='hidden'}
+function closeDlg(){$('ov').classList.add('hide');document.body.style.overflow=''}
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('[data-close]'))closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDlg();cartOpen(false)}});
+
+function openProduct(id){
+  const p=find(id);if(!p)return;let vi=p.variants.findIndex(v=>+v.s>0);if(vi<0)vi=0;let qty=1;
+  const named=p.variants.length>1||p.variants[0].n;
+  const g=imgs(p);
+  openDlg(`<div class="det"><div><div class="gal" id="gal">${g.map(s=>`<img src="${esc(s)}" alt="${esc(p.name)}">`).join('')}</div>${g.length>1?'<div class="galnav"><button class="btn alt sm" id="gp" aria-label="Foto anterior">‹</button><button class="btn alt sm" id="gn" aria-label="Foto siguiente">›</button></div>':''}</div>
+  <div><span class="muted">${esc(p.cat)}</span><h2 style="font-size:30px;margin:4px 0 8px">${esc(p.name)}</h2><p class="price" style="font-size:24px;margin:0">${money(p.price)}</p><p>${esc(p.desc)}</p>
+  ${named?`<label>Opción</label><div class="opts" id="vopts">${p.variants.map((v,i)=>`<button class="opt" data-v="${i}" aria-pressed="${i===vi}" ${+v.s>0?'':'disabled'}>${esc(v.n||'Única')}</button>`).join('')}</div>`:''}
+  <p class="muted" id="stk"></p>
+  ${p.custom.on?`<label for="pnote">${esc(p.custom.label||'Personalización')}</label><input id="pnote" maxlength="60" placeholder="Ej.: Sofi · Año de logros">`:''}
+  <label>Cantidad</label><div class="qty"><button id="qm" aria-label="Menos">−</button><span id="qv">1</span><button id="qp" aria-label="Más">+</button></div>
+  <button class="btn acc" id="addBtn" style="width:100%;margin-top:16px">Agregar al carrito</button></div></div>`);
+  const upd=()=>{const s=+p.variants[vi].s||0;if(qty>s)qty=Math.max(1,s);$('qv').textContent=qty;$('stk').textContent=s?`Disponibles: ${s}`:'Sin stock en esta opción';$('addBtn').disabled=!s;$('addBtn').style.opacity=s?1:.5};
+  const gal=$('gal');upd();{const v0=p.variants[vi].i;if(v0!=null)requestAnimationFrame(()=>{if(gal.children[v0])gal.scrollLeft=gal.children[v0].offsetLeft-gal.offsetLeft})}
+  const vo=$('vopts');if(vo)vo.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;vi=+b.dataset.v;vo.querySelectorAll('.opt').forEach(o=>o.setAttribute('aria-pressed',o===b));upd();const vix=p.variants[vi].i;if(vix!=null&&gal.children[vix])gal.scrollTo({left:gal.children[vix].offsetLeft-gal.offsetLeft,behavior:'smooth'})});
+  $('qm').onclick=()=>{qty=Math.max(1,qty-1);upd()};$('qp').onclick=()=>{qty=Math.min(+p.variants[vi].s||1,qty+1);upd()};
+  if($('gp')){$('gp').onclick=()=>gal.scrollBy({left:-gal.clientWidth,behavior:'smooth'});$('gn').onclick=()=>gal.scrollBy({left:gal.clientWidth,behavior:'smooth'})}
+  $('addBtn').onclick=()=>{const note=$('pnote')?$('pnote').value.trim():'';const ex=cart.find(c=>c.pid===p.id&&c.vi===vi&&c.note===note);
+    const inCart=cart.filter(c=>c.pid===p.id&&c.vi===vi).reduce((a,c)=>a+c.qty,0);if(inCart+qty>(+p.variants[vi].s)){toast('No hay más stock de esa opción.');return}
+    if(ex)ex.qty+=qty;else cart.push({pid:p.id,vi,qty,note});saveCart();renderCartCount();closeDlg();toast('Agregado al carrito');}
+}
+
+/* ---------- carrito y compra ---------- */
+function cartOpen(on){$('drawer').classList.toggle('on',on);$('waFab').style.display=on?'none':'';if(on)renderCart()}
+$('openCart').onclick=()=>cartOpen(true);$('closeCart').onclick=()=>cartOpen(false);
+function renderCartCount(){$('cartCount').textContent=cart.reduce((a,c)=>a+c.qty,0)}
+function lines(){cart=cart.filter(c=>{const p=find(c.pid);return p&&p.active&&p.variants[c.vi]});return cart.map(c=>{const p=find(c.pid),v=p.variants[c.vi];return {c,p,v,sub:p.price*c.qty}})}
+$('cartBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||step!=='cart')return;const L=lines();
+  if(b.dataset.m!=null){const l=L[+b.dataset.m];l.c.qty=Math.max(1,l.c.qty-1)}
+  if(b.dataset.pl!=null){const l=L[+b.dataset.pl];const tot=cart.filter(c=>c.pid===l.c.pid&&c.vi===l.c.vi).reduce((a,c)=>a+c.qty,0);if(tot<(+l.v.s||0))l.c.qty++;else toast('No hay más stock de esa opción.')}
+  if(b.dataset.rm!=null)cart.splice(+b.dataset.rm,1);
+  if(b.dataset.m!=null||b.dataset.pl!=null||b.dataset.rm!=null){saveCart();renderCartCount();renderCart()}});
+let step='cart',ship={t:'retiro',z:0},pay='';
+function renderCart(){
+  const L=lines(),sub=L.reduce((a,l)=>a+l.sub,0),c=S.cfg;
+  if(step==='done')return;
+  if(!L.length){$('cartBody').innerHTML='<p class="empty">Tu carrito está vacío.</p>';$('cartFoot').innerHTML='<button class="btn alt" id="keep">Seguir mirando</button>';$('keep').onclick=()=>cartOpen(false);step='cart';return}
+  if(step==='cart'){
+    $('cartBody').innerHTML=L.map((l,i)=>`<div class="ci"><img src="${esc(img(l.p,l.c.vi))}" alt=""><div><b>${esc(l.p.name)}</b><div class="muted">${l.v.n?esc(l.v.n)+' · ':''}${money(l.p.price)}${l.c.note?'<br>“'+esc(l.c.note)+'”':''}</div><div class="qty" style="margin-top:6px"><button data-m="${i}" aria-label="Menos">−</button><span>${l.c.qty}</span><button data-pl="${i}" aria-label="Más">+</button></div></div><div style="text-align:right"><span class="price">${money(l.sub)}</span><br><button class="btn alt sm" data-rm="${i}" style="margin-top:8px">Quitar</button></div></div>`).join('');
+    $('cartFoot').innerHTML=`<div class="sum big"><span>Subtotal</span><span class="price">${money(sub)}</span></div><button class="btn acc" id="toCheckout">Continuar con la compra</button>`;
+    $('toCheckout').onclick=()=>{step='checkout';renderCart()};return}
+  const zones=c.zones||[],cost=ship.t==='envio'?(+zones[ship.z]?.c||0):0;
+  const pays=[c.mp&&['mp','Mercado Pago (tarjeta o dinero en cuenta)'],c.tr&&['tr','Transferencia bancaria'],c.cash&&ship.t==='retiro'&&['cash','Efectivo al retirar'],['wa','Coordinar el pago por WhatsApp']].filter(Boolean);
+  if(!pays.some(p=>p[0]===pay))pay=pays[0][0];
+  $('cartBody').innerHTML=`<button class="btn alt sm" id="back">‹ Volver al carrito</button>
+  <form id="co"><h3 style="margin-top:14px;font-size:19px">Tus datos</h3>
+  <label for="f_name">Nombre y apellido</label><input id="f_name" required minlength="2" autocomplete="name">
+  <label for="f_tel">WhatsApp</label><input id="f_tel" required minlength="8" inputmode="tel" autocomplete="tel" placeholder="11 2222 3333">
+  <label for="f_mail">Email (opcional)</label><input id="f_mail" type="email" autocomplete="email">
+  <h3 style="margin-top:16px;font-size:19px">Entrega</h3><div class="radios">
+  <label><input type="radio" name="sh" value="retiro" ${ship.t==='retiro'?'checked':''}> Retiro gratis · ${esc(c.pickup)}</label>
+  ${zones.map((z,i)=>`<label><input type="radio" name="sh" value="envio:${i}" ${ship.t==='envio'&&ship.z===i?'checked':''}> Envío a ${esc(z.n)} · <span class="price">${money(z.c)}</span></label>`).join('')}</div>
+  ${ship.t==='envio'?'<label for="f_addr">Dirección de entrega</label><input id="f_addr" required minlength="4" autocomplete="street-address">':''}
+  <h3 style="margin-top:16px;font-size:19px">Pago</h3><div class="radios">${pays.map(p=>`<label><input type="radio" name="pay" value="${p[0]}" ${pay===p[0]?'checked':''}> ${p[1]}</label>`).join('')}</div>
+  <label for="f_obs">Comentarios (opcional)</label><textarea id="f_obs" rows="2" maxlength="400"></textarea></form>`;
+  $('cartFoot').innerHTML=`<div class="sum"><span>Productos</span><span class="price">${money(sub)}</span></div><div class="sum"><span>Envío</span><span class="price">${cost?money(cost):'Gratis'}</span></div><div class="sum big"><span>Total</span><span class="price">${money(sub+cost)}</span></div><button class="btn acc" id="confirm">Confirmar pedido</button>`;
+  const keep=['f_name','f_tel','f_mail','f_addr','f_obs'];
+  $('back').onclick=()=>{step='cart';renderCart()};
+  $('co').addEventListener('change',e=>{if(e.target.name==='sh'){const vals=Object.fromEntries(keep.filter($).map(k=>[k,$(k).value]));const [t,z]=e.target.value.split(':');ship={t,z:+z||0};renderCart();keep.forEach(k=>{if($(k)&&vals[k]!=null)$(k).value=vals[k]})}if(e.target.name==='pay')pay=e.target.value});
+  $('confirm').onclick=async()=>{const f=$('co');if(!f.reportValidity())return;const btn=$('confirm');
+    const payload={items:L.map(l=>({pid:l.p.id,vi:l.c.vi,qty:l.c.qty,note:l.c.note})),ship:{t:ship.t,z:ship.z},pay,cust:{name:$('f_name').value.trim(),tel:$('f_tel').value.trim(),mail:$('f_mail').value.trim(),addr:$('f_addr')?$('f_addr').value.trim():'',obs:$('f_obs').value.trim()}};
+    btn.disabled=true;btn.textContent='Enviando pedido…';
+    try{const r=await api.createOrder(payload);orderDone(r,payload)}catch(e){toast(errMsg(e));btn.disabled=false;btn.textContent='Confirmar pedido';renderGrid()}};
+}
+function orderDone(r,payload){
+  cart=[];saveCart();renderCartCount();renderGrid();
+  const payName={mp:'Mercado Pago',tr:'Transferencia',cash:'Efectivo al retirar',wa:'A coordinar'}[payload.pay];
+  const txt=`Hola! Hice el pedido ${r.code} en ${S.cfg.name}:\n`+r.items.map(i=>`• ${i.qty} x ${i.name}${i.variant?' ('+i.variant+')':''}${i.note?' — "'+i.note+'"':''}`).join('\n')+`\nEntrega: ${r.ship}${payload.cust.addr?' — '+payload.cust.addr:''}\nPago: ${payName}\nTotal: ${money(r.total)}\nA nombre de: ${payload.cust.name}`;
+  step='done';
+  $('cartBody').innerHTML=`<div class="okbox"><svg width="70" height="70" viewBox="0 0 70 70" aria-hidden="true"><circle cx="35" cy="35" r="33" fill="#ddb894"/><path d="M21 36l10 10 18-20" stroke="#3a2a1f" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>¡Pedido ${esc(r.code)} recibido!</h2><p>Total <b class="price">${money(r.total)}</b>. Mandanos el pedido por WhatsApp así lo confirmamos.</p>
+  ${payload.pay==='tr'?`<p class="muted">Transferí al alias:</p><div class="alias"><b>${esc(S.cfg.alias)}</b><button class="btn alt sm" id="cp">Copiar</button></div>`:''}
+  ${payload.pay==='mp'?'<p class="muted">Te enviamos el link de pago de Mercado Pago por WhatsApp.</p>':''}
+  <a class="btn acc" style="margin-top:8px" href="${esc(waLink(S.cfg.wa,txt))}" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a><p class="muted" style="margin-top:10px">Número: +${esc(S.cfg.wa)}</p></div>`;
+  $('cartFoot').innerHTML='<button class="btn alt" id="fin">Volver a la tienda</button>';
+  $('fin').onclick=()=>{step='cart';cartOpen(false)};
+  if($('cp'))$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(S.cfg.alias);toast('Alias copiado')}catch(e){toast('Copialo a mano: '+S.cfg.alias)}};
+}
+
+/* ---------- panel ---------- */
+let authed=false;
+function setupLogin(){
+  if(LIVE){$('loginHelp').textContent='Ingresá con tu correo y contraseña.';
+    $('loginForm').innerHTML='<label for="lmail">Correo</label><input id="lmail" type="email" autocomplete="username" required><label for="pin">Contraseña</label><input id="pin" type="password" autocomplete="current-password" required><p id="pinErr" class="muted hide" style="color:var(--acc2)"></p><button class="btn acc" style="margin-top:12px;width:100%">Entrar</button>';
+    $('demoBar').classList.add('hide');$('demoReset').classList.add('hide');$('c_pin').parentElement.classList.add('hide')}
+}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const btn=e.target.querySelector('button');btn.disabled=true;
+  try{await api.signIn($('lmail')?$('lmail').value:'',$('pin').value);authed=true;$('pin').value='';$('pinErr').classList.add('hide');route()}
+  catch(err){$('pinErr').textContent=errMsg(err);$('pinErr').classList.remove('hide')}finally{btn.disabled=false}});
+$('logout').onclick=async()=>{await api.signOut();authed=false;renderGrid();route()};
+let tab='prod',aq='';
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;renderAdmin()});
+function renderAdmin(){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
+  ['prod','ord','cfg'].forEach(t=>$('tab-'+t).classList.toggle('hide',t!==tab));
+  const act=S.products.filter(p=>p.active).length,nuevos=S.orders.filter(o=>o.status==='Nuevo').length,low=S.products.filter(p=>p.active&&stock(p)<=2).length,vent=S.orders.filter(o=>o.status!=='Cancelado').reduce((a,o)=>a+o.total,0);
+  $('stats').innerHTML=`<div><span class="muted">Productos publicados</span><b>${act}</b></div><div><span class="muted">Pedidos nuevos</span><b>${nuevos}</b></div><div><span class="muted">Con poco stock</span><b>${low}</b></div><div><span class="muted">Total vendido</span><b class="price">${money(vent)}</b></div>`;
+  if(tab==='prod')renderPList();if(tab==='ord')renderOrders();if(tab==='cfg')fillCfg();
+}
+function renderPList(){
+  const L=S.products.filter(p=>!aq||p.name.toLowerCase().includes(aq));
+  $('plist').innerHTML=L.length?L.map(p=>{const s=stock(p),id=esc(p.id);return `<div class="pcard${p.active?'':' off'}"><img src="${esc(img(p))}" alt=""><div class="pinfo"><b>${esc(p.name)}</b><div class="muted">${esc(p.cat)} · <span class="price">${money(p.price)}</span>${s<=2?' · <b style="color:var(--acc2)">'+(s?'queda poco':'sin stock')+'</b>':''}</div>
+  <label class="sw"><input type="checkbox" data-tg="${id}" ${p.active?'checked':''}><span></span>${p.active?'Visible en la tienda':'Oculto (no se ve)'}</label>
+  <div class="stk">${p.variants.map((v,i)=>`<div class="sv"><span>${esc(v.n||'Stock')}</span><button type="button" data-sv="${id}:${i}:-1" aria-label="Restar uno">−</button><b>${+v.s||0}</b><button type="button" data-sv="${id}:${i}:1" aria-label="Sumar uno">+</button></div>`).join('')}</div>
+  <div class="acts"><button class="btn alt sm" data-ed="${id}">Editar</button><button class="btn alt sm" data-del="${id}">Eliminar</button></div></div></div>`}).join(''):'<p class="empty">Todavía no hay productos. Tocá “Nuevo producto”.</p>';
+}
+const refresh=()=>{renderAdmin();renderGrid()};
+$('plist').addEventListener('change',async e=>{const t=e.target;if(!t.dataset.tg)return;const p=find(t.dataset.tg);
+  try{await api.patch(p,{active:t.checked});toast(p.active?'Ahora se ve en la tienda':'Oculto: ya no se ve en la tienda')}catch(err){toast(errMsg(err));t.checked=!t.checked}refresh()});
+$('aq').addEventListener('input',e=>{aq=e.target.value.trim().toLowerCase();renderPList()});
+$('newProd').onclick=()=>editProduct(null);
+$('plist').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ed)editProduct(b.dataset.ed);
+  if(b.dataset.sv){const [id,i,d]=b.dataset.sv.split(':');const p=find(id);const vs=p.variants.map(v=>({...v}));vs[+i].s=Math.max(0,(+vs[+i].s||0)+(+d));b.disabled=true;
+    try{await api.patch(p,{variants:vs})}catch(err){toast(errMsg(err))}refresh()}
+  if(b.dataset.del){const p=find(b.dataset.del);openDlg(`<h2 style="font-size:26px;margin-right:50px">¿Eliminar “${esc(p.name)}”?</h2><p>Se borra de la tienda y no se puede deshacer. Si solo querés que no se vea por un tiempo, apagá “Visible en la tienda”.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn acc" id="yesDel">Sí, eliminar</button><button class="btn alt" data-close>Cancelar</button></div>`);
+    $('yesDel').onclick=async()=>{await busy($('yesDel'),()=>api.remove(p)).then(()=>{closeDlg();refresh();toast('Producto eliminado')},()=>{})}}
+});
+function resize(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=1000,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+function editProduct(id){
+  const src=id?find(id):null;
+  const p=src?JSON.parse(JSON.stringify(src)):{id:uid(),name:'',cat:CATS[0],price:'',desc:'',imgs:[],art:null,variants:[{n:'',s:1}],custom:{on:false,label:''},featured:false,active:true,created:Date.now()};
+  openDlg(`<h2 style="font-size:26px;margin-right:50px">${src?'Editar producto':'Nuevo producto'}</h2>
+  <form id="pf"><div class="row2"><div><label for="e_name">Nombre</label><input id="e_name" required maxlength="120" value="${esc(p.name)}" placeholder="Agenda Control Pediátrico"></div><div><label for="e_cat">Categoría</label><select id="e_cat">${CATS.map(c=>`<option ${c===p.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div><label for="e_price">Precio ($)</label><input id="e_price" required type="number" min="0" step="1" value="${esc(p.price)}"></div></div>
+  <label for="e_desc">Descripción</label><textarea id="e_desc" rows="3" placeholder="Medidas, hojas, tipo de tapa…">${esc(p.desc)}</textarea>
+  <label>Fotos</label><p class="muted" style="margin:0">Subí fotos desde el celular o la compu. La primera es la portada.</p><input id="e_img" type="file" accept="image/*" multiple style="margin-top:6px"><div class="thumbs" id="thumbs"></div>
+  <label style="margin-top:16px">Opciones y stock</label><p class="muted" style="margin:0 0 8px">Ej.: colores de tapa o diseños. Si no tiene opciones, dejá el nombre vacío y cargá solo el stock.</p><div id="vars"></div><button type="button" class="btn alt sm" id="addVar">+ Agregar opción</button>
+  <label class="chk"><input type="checkbox" id="e_cus" ${p.custom.on?'checked':''}> Se puede personalizar</label><div id="cusBox" class="${p.custom.on?'':'hide'}"><label for="e_cusl">¿Qué le pedimos al cliente?</label><input id="e_cusl" value="${esc(p.custom.label)}" placeholder="Nombre para la tapa"></div>
+  <label class="chk"><input type="checkbox" id="e_feat" ${p.featured?'checked':''}> Destacar en la tienda</label><label class="chk"><input type="checkbox" id="e_act" ${p.active?'checked':''}> Visible en la tienda</label>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn acc" id="pSave">Guardar producto</button><button type="button" class="btn alt" data-close>Cancelar</button></div></form>`);
+  const th=()=>{$('thumbs').innerHTML=p.imgs.map((s,i)=>`<div><img src="${esc(s)}" alt="Foto ${i+1}"><button type="button" data-ri="${i}" aria-label="Quitar foto">✕</button></div>`).join('')||`<div><img src="${cover(...artOf(p))}" alt="Imagen provisoria"></div>`};
+  const vs=()=>{$('vars').innerHTML=p.variants.map((v,i)=>`<div class="vrow"><input data-vn="${i}" value="${esc(v.n)}" placeholder="Opción (ej. Tapa lila)" aria-label="Nombre de la opción"><input data-vs="${i}" type="number" min="0" value="${esc(v.s)}" aria-label="Stock"><button type="button" class="x" data-vr="${i}" aria-label="Quitar opción" ${p.variants.length<2?'disabled':''}>✕</button></div>`).join('')};
+  th();vs();
+  $('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-ri]');if(!b)return;const k=+b.dataset.ri;p.imgs.splice(k,1);p.variants.forEach(v=>{if(v.i===k)delete v.i;else if(v.i>k)v.i--});th()});
+  $('e_img').addEventListener('change',async e=>{for(const f of e.target.files){try{p.imgs.push(await resize(f))}catch(err){toast('No se pudo leer una foto')}}e.target.value='';th()});
+  $('vars').addEventListener('input',e=>{const t=e.target;if(t.dataset.vn)p.variants[+t.dataset.vn].n=t.value;if(t.dataset.vs)p.variants[+t.dataset.vs].s=Math.max(0,+t.value||0)});
+  $('vars').addEventListener('click',e=>{const b=e.target.closest('[data-vr]');if(b&&p.variants.length>1){p.variants.splice(+b.dataset.vr,1);vs()}});
+  $('addVar').onclick=()=>{p.variants.push({n:'',s:0});vs()};
+  $('e_cus').onchange=e=>$('cusBox').classList.toggle('hide',!e.target.checked);
+  $('pf').addEventListener('submit',async e=>{e.preventDefault();
+    Object.assign(p,{name:$('e_name').value.trim(),cat:$('e_cat').value,price:Math.max(0,Math.round(+$('e_price').value||0)),desc:$('e_desc').value.trim(),custom:{on:$('e_cus').checked,label:$('e_cusl').value.trim()},featured:$('e_feat').checked,active:$('e_act').checked});
+    p.variants=p.variants.map(v=>{const o={n:v.n.trim(),s:+v.s||0};if(v.i!=null&&p.imgs[v.i])o.i=v.i;return o});
+    if(!src||!p.art)p.art=artOf({name:p.name});
+    await busy($('pSave'),()=>api.saveProduct(p,!src)).then(()=>{closeDlg();refresh();toast('Producto guardado')},()=>{});
+  });
+}
+$('ofilter').innerHTML+=STATES.map(s=>`<option>${s}</option>`).join('');
+$('ofilter').onchange=renderOrders;
+$('oRefresh').onclick=async()=>{await busy($('oRefresh'),api.loadAdmin).then(refresh,()=>{})};
+function renderOrders(){
+  const f=$('ofilter').value,L=S.orders.filter(o=>!f||o.status===f);
+  const pn={mp:'Mercado Pago',tr:'Transferencia',cash:'Efectivo',wa:'A coordinar'};
+  $('olist').innerHTML=L.length?L.map(o=>`<div class="ocard"><div class="ohead"><b style="font-family:Merienda,serif;font-size:20px">${esc(o.id)}</b><span class="muted">${new Date(o.date).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'})}</span><span class="st">${esc(o.status)}</span><span class="price" style="margin-left:auto">${money(o.total)}</span></div>
+  <div><b>${esc(o.cust.name)}</b> · ${esc(o.cust.tel)}${o.cust.mail?' · '+esc(o.cust.mail):''}</div>
+  <div class="muted">${esc(o.ship)}${o.cust.addr?' — '+esc(o.cust.addr):''} · Pago: ${pn[o.pay]||''}</div>
+  <ul style="margin:4px 0;padding-left:20px">${o.items.map(i=>`<li>${+i.qty} × ${esc(i.name)}${i.variant?' ('+esc(i.variant)+')':''}${i.note?' — “'+esc(i.note)+'”':''}</li>`).join('')}</ul>${o.cust.obs?`<div class="muted">Nota: ${esc(o.cust.obs)}</div>`:''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select data-os="${esc(o.id)}" style="max-width:220px" aria-label="Estado del pedido">${STATES.map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select><a class="btn alt sm" target="_blank" rel="noopener" href="${esc(waLink('549'+String(o.cust.tel||'').replace(/\D/g,'').replace(/^(549|54)/,'').replace(/^0/,''),`Hola ${o.cust.name}! Te escribimos de ${S.cfg.name} por tu pedido ${o.id}.`))}">WhatsApp al cliente</a></div></div>`).join(''):'<p class="empty">No hay pedidos todavía.</p>';
+}
+$('olist').addEventListener('change',async e=>{const s=e.target.dataset.os;if(!s)return;const o=S.orders.find(x=>x.id===s);e.target.disabled=true;
+  try{await api.setStatus(o,e.target.value);toast('Estado actualizado')}catch(err){toast(errMsg(err))}refresh()});
+let zonesTmp=[];
+function fillCfg(){const c=S.cfg;$('c_name').value=c.name||'';$('c_wa').value=c.wa||'';$('c_ig').value=c.ig||'';$('c_alias').value=c.alias||'';$('c_pickup').value=c.pickup||'';$('c_pin').value=c.pin||'';$('c_hero').value=c.hero||'';$('c_mp').checked=!!c.mp;$('c_tr').checked=!!c.tr;$('c_cash').checked=!!c.cash;zonesTmp=(c.zones||[]).map(z=>({...z}));renderZones()}
+function renderZones(){$('zones').innerHTML=zonesTmp.map((z,i)=>`<div class="vrow"><input data-zn="${i}" value="${esc(z.n)}" aria-label="Zona"><input data-zc="${i}" type="number" min="0" value="${esc(z.c)}" aria-label="Costo"><button type="button" class="x" data-zr="${i}" aria-label="Quitar zona">✕</button></div>`).join('')}
+$('zones').addEventListener('input',e=>{const t=e.target;if(t.dataset.zn)zonesTmp[+t.dataset.zn].n=t.value;if(t.dataset.zc)zonesTmp[+t.dataset.zc].c=+t.value||0});
+$('zones').addEventListener('click',e=>{const b=e.target.closest('[data-zr]');if(b){zonesTmp.splice(+b.dataset.zr,1);renderZones()}});
+$('addZone').onclick=()=>{zonesTmp.push({n:'Nueva zona',c:0});renderZones()};
+$('cfgForm').addEventListener('submit',async e=>{e.preventDefault();
+  const cfg={...S.cfg,name:$('c_name').value.trim()||'Mi tienda',wa:$('c_wa').value.replace(/\D/g,''),ig:$('c_ig').value.trim().replace(/^@/,''),alias:$('c_alias').value.trim(),pickup:$('c_pickup').value.trim(),pin:$('c_pin').value.trim()||'1234',hero:$('c_hero').value.trim(),mp:$('c_mp').checked,tr:$('c_tr').checked,cash:$('c_cash').checked,zones:zonesTmp.filter(z=>z.n.trim()).map(z=>({n:z.n.trim(),c:Math.max(0,Math.round(+z.c||0))}))};
+  await busy(e.submitter,()=>api.saveCfg(cfg)).then(()=>{brand();$('cfgOk').classList.remove('hide');setTimeout(()=>$('cfgOk').classList.add('hide'),2000)},()=>{})});
+$('resetDemo').onclick=()=>{openDlg(`<h2 style="font-size:26px;margin-right:50px">¿Restablecer la demo?</h2><p>Se borran tus productos, pedidos y configuración, y vuelven los de ejemplo.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn acc" id="yesReset">Sí, restablecer</button><button class="btn alt" data-close>Cancelar</button></div>`);$('yesReset').onclick=()=>{S=seed();saveLocal();cart=[];saveCart();renderCartCount();brand();renderChips();renderGrid();closeDlg();renderAdmin();toast('Demo restablecida')}};
+
+/* ---------- rutas e inicio ---------- */
+let lastAdm=null,poll=null;
+function route(){const adm=location.hash==='#admin';const changed=adm!==lastAdm;lastAdm=adm;$('shop').classList.toggle('hide',adm);$('admin').classList.toggle('hide',!adm);$('adminLink').classList.toggle('hide',adm);$('openCart').classList.toggle('hide',adm);$('waFab').classList.toggle('hide',adm);
+  if(adm){$('loginBox').classList.toggle('hide',authed);$('adminBody').classList.toggle('hide',!authed);if(authed)renderAdmin()}if(changed)window.scrollTo(0,0);
+  clearInterval(poll);if(adm&&authed&&LIVE)poll=setInterval(()=>{if(!document.hidden)api.loadAdmin().then(()=>{if(tab!=='cfg')renderAdmin()}).catch(()=>{})},60000)}
+window.addEventListener('hashchange',route);
+$('logoLink').onclick=e=>{e.preventDefault();history.replaceState(null,'',location.pathname+location.search);route()};
+document.querySelectorAll('a[href="#"]').forEach(a=>{if(a.id!=='heroWa'&&a.id!=='logoLink'&&a.id!=='waFab')a.onclick=e=>{e.preventDefault();history.replaceState(null,'',location.pathname+location.search);route()}});
+const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('No se pudo cargar la conexión con la base de datos.'));document.head.appendChild(s)});
+async function start(){
+  setupLogin();
+  try{
+    if(LIVE){$('grid').innerHTML='<p class="empty">Cargando productos…</p>';await loadScript(SB_JS);sb=window.supabase.createClient(CONF.supabaseUrl,CONF.supabaseKey)}
+    authed=await api.session();
+    await api.load();if(authed)await api.loadAdmin();
+  }catch(e){$('grid').innerHTML='<p class="empty">No pudimos cargar los productos. Probá recargar la página o escribinos por WhatsApp.</p>';console.error(e)}
+  brand();renderChips();renderGrid();renderCartCount();route();
+}
+start();
+}
+</script>
+</body>
+</html>
